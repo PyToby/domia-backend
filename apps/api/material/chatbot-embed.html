@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domia Chat Widget — Preview</title>
+</head>
+<body>
+  <!-- =====================================================================
+       DOMIA CHAT WIDGET
+       ===================================================================== -->
+
+  <div id="dcw-root" class="dcw-widget">
+
+    <!-- Proactive teaser bubble, shown once after a short delay -->
+    <div id="dcw-teaser" class="dcw-teaser" hidden>
+      <button id="dcw-teaser-close" class="dcw-teaser-close" aria-label="Dismiss">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+      <p id="dcw-teaser-text" class="dcw-teaser-text"></p>
+    </div>
+
+    <!-- Launcher -->
+    <button id="dcw-launcher" class="dcw-launcher" aria-label="Open chat" aria-expanded="false" aria-controls="dcw-panel">
+      <svg class="dcw-icon dcw-icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4,9 12,3 20,9"></polyline>
+        <rect x="4" y="9" width="16" height="10" rx="3"></rect>
+        <path d="M9 19 L9 22.5 L12.5 19"></path>
+      </svg>
+      <svg class="dcw-icon dcw-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+      </svg>
+    </button>
+
+    <!-- Panel -->
+    <section id="dcw-panel" class="dcw-panel" role="dialog" aria-label="Chat" aria-hidden="true">
+      <header class="dcw-header">
+        <div class="dcw-avatar" id="dcw-avatar">KN</div>
+        <div class="dcw-header-text">
+          <p class="dcw-agent-name" id="dcw-agent-name">Klára Nováková</p>
+          <!--<p class="dcw-status"><span class="dcw-dot"></span>Usually replies in a few minutes</p>-->
+          <p class="dwc-warning">This chat uses AI to respond</p>
+        </div>
+        <button id="dcw-minimize" class="dcw-minimize" aria-label="Minimize chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+      </header>
+
+      <div id="dcw-messages" class="dcw-messages" aria-live="polite"></div>
+      <div class="dcw-composer">
+        <textarea id="dcw-input" class="dcw-input" rows="1" placeholder="Ask about a listing…" aria-label="Message"></textarea>
+        <button id="dcw-send" class="dcw-send" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <style>
+    /* ---- Scoped design tokens ------------------------------------- */
+    .dcw-widget {
+      --dcw-ink: #17233B;
+      --dcw-ink-2: #223354;
+      --dcw-brass: #C08A3E;
+      --dcw-brass-dark: #A6752F;
+      --dcw-paper: #FFFFFF;
+      --dcw-parchment: #F7F4EE;
+      --dcw-line: #E7E1D3;
+      --dcw-text: #1C2433;
+      --dcw-text-soft: #636C7E;
+      --dcw-online: #3FAE68;
+      --dcw-shadow: rgba(23, 35, 59, 0.22);
+      --dcw-font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+      --dcw-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      position: fixed;
+      inset: 0 auto auto 0;
+      z-index: 2147483000;
+      pointer-events: none; /* re-enabled on interactive children below */
+    }
+    .dcw-widget, .dcw-widget *, .dcw-widget *::before, .dcw-widget *::after {
+      box-sizing: border-box;
+    }
+    .dcw-widget button {
+      font-family: var(--dcw-font-body);
+      background: none; border: none; cursor: pointer; color: inherit;
+    }
+
+    /* ---- Launcher ---------------------------------------------------- */
+    .dcw-launcher {
+      position: fixed;
+      right: 24px; bottom: 24px;
+      width: 58px; height: 58px;
+      border-radius: 50%;
+      background: var(--dcw-ink);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 24px var(--dcw-shadow);
+      pointer-events: auto;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .dcw-launcher:hover { transform: scale(1.06); box-shadow: 0 14px 30px var(--dcw-shadow); }
+    .dcw-launcher .dcw-icon { position: absolute; width: 26px; height: 26px; transition: opacity .18s ease, transform .18s ease; }
+    .dcw-icon-close { opacity: 0; transform: scale(.6) rotate(-45deg); }
+    .dcw-launcher[aria-expanded="true"] .dcw-icon-chat { opacity: 0; transform: scale(.6) rotate(45deg); }
+    .dcw-launcher[aria-expanded="true"] .dcw-icon-close { opacity: 1; transform: scale(1) rotate(0); }
+
+    /* ---- Teaser bubble ------------------------------------------------ */
+    .dcw-teaser {
+      position: fixed;
+      right: 24px; bottom: 92px;
+      max-width: 240px;
+      background: var(--dcw-paper);
+      border: 1px solid var(--dcw-line);
+      border-radius: 16px 16px 4px 16px;
+      padding: 12px 30px 12px 14px;
+      box-shadow: 0 10px 24px var(--dcw-shadow);
+      font-family: var(--dcw-font-body);
+      pointer-events: auto;
+      cursor: pointer;
+      animation: dcwTeaserIn .25s ease;
+    }
+    .dcw-teaser[hidden] { display: none; }
+    .dcw-teaser-text { font-size: 13.5px; line-height: 1.4; color: var(--dcw-text); }
+    .dcw-teaser-close {
+      position: absolute; top: 8px; right: 8px;
+      width: 20px; height: 20px; color: var(--dcw-text-soft);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dcw-teaser-close svg { width: 12px; height: 12px; }
+    @keyframes dcwTeaserIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ---- Panel --------------------------------------------------- */
+    .dcw-panel {
+      position: fixed;
+      right: 24px; bottom: 94px;
+      width: 372px; max-width: calc(100vw - 32px);
+      height: 560px; max-height: calc(100vh - 128px);
+      background: var(--dcw-parchment);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px var(--dcw-shadow);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      transform-origin: bottom right;
+      opacity: 0;
+      transform: scale(.9) translateY(12px);
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity .22s ease, transform .22s ease, visibility 0s linear .22s;
+    }
+    .dcw-panel.dcw-open {
+      opacity: 1; transform: scale(1) translateY(0);
+      pointer-events: auto; visibility: visible;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+
+    .dcw-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 16px 16px 18px;
+      background: var(--dcw-ink); color: #fff;
+      flex-shrink: 0;
+    }
+    .dcw-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--dcw-brass); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--dcw-font-display); font-size: 14px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .dcw-header-text { flex: 1; min-width: 0; }
+    .dcw-agent-name {
+      font-family: var(--dcw-font-display); font-size: 15px; font-weight: 600;
+      letter-spacing: .2px; line-height: 1.3;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dcw-status {
+        font-size: 12px; color: rgba(255,255,255,.75);
+        display: flex; align-items: center; gap: 6px; margin-top: 2px;
+    }
+    .dwc-warning {
+        font-size: 12px; color: rgba(255,255,255,.75);
+        display: flex; align-items: center; gap: 6px; margin-top: 2px;
+    }
+    .dcw-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--dcw-online);
+      animation: dcwPulse 2s infinite;
+    }
+    .dcw-minimize { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; opacity: .85; }
+    .dcw-minimize:hover { opacity: 1; }
+    .dcw-minimize svg { width: 18px; height: 18px; }
+
+    .dcw-messages {
+      flex: 1; overflow-y: auto;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .dcw-msg {
+      max-width: 78%; padding: 10px 13px; border-radius: 16px;
+      font-family: var(--dcw-font-body); font-size: 13.8px; line-height: 1.48;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .dcw-msg-bot {
+      align-self: flex-start; background: var(--dcw-paper);
+      border: 1px solid var(--dcw-line); color: var(--dcw-text);
+      border-bottom-left-radius: 4px;
+    }
+    .dcw-msg-user {
+      align-self: flex-end; background: var(--dcw-ink); color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .dcw-typing { align-self: flex-start; display: flex; gap: 4px; padding: 12px 14px; background: var(--dcw-paper); border: 1px solid var(--dcw-line); border-radius: 16px; border-bottom-left-radius: 4px; }
+    .dcw-typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--dcw-text-soft); opacity: .5; animation: dcwBlink 1.1s infinite; }
+    .dcw-typing span:nth-child(2) { animation-delay: .15s; }
+    .dcw-typing span:nth-child(3) { animation-delay: .3s; }
+
+    .dcw-composer {
+      flex-shrink: 0; display: flex; align-items: flex-end; gap: 8px;
+      padding: 10px 12px; background: var(--dcw-paper); border-top: 1px solid var(--dcw-line);
+    }
+    .dcw-input {
+      flex: 1; resize: none; max-height: 96px;
+      font-family: var(--dcw-font-body); font-size: 13.8px; color: var(--dcw-text);
+      border: 1px solid var(--dcw-line); border-radius: 14px;
+      padding: 9px 12px; line-height: 1.4; background: var(--dcw-parchment);
+      outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .dcw-input:focus { border-color: var(--dcw-brass); box-shadow: 0 0 0 3px rgba(192,138,62,.18); }
+    .dcw-send {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: var(--dcw-brass); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s ease, opacity .15s ease;
+    }
+    .dcw-send svg { width: 17px; height: 17px; }
+    .dcw-send:hover:not(:disabled) { background: var(--dcw-brass-dark); }
+    .dcw-send:disabled { opacity: .4; cursor: not-allowed; }
+
+    .dcw-messages::-webkit-scrollbar { width: 6px; }
+    .dcw-messages::-webkit-scrollbar-thumb { background: var(--dcw-line); border-radius: 3px; }
+
+    @keyframes dcwPulse {
+      0% { box-shadow: 0 0 0 0 rgba(63,174,104,.55); }
+      70% { box-shadow: 0 0 0 6px rgba(63,174,104,0); }
+      100% { box-shadow: 0 0 0 0 rgba(63,174,104,0); }
+    }
+    @keyframes dcwBlink { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+
+    @media (max-width: 480px) {
+      .dcw-panel {
+        right: 0; left: 0; bottom: 0; width: 100vw; max-width: 100vw;
+        height: 86vh; max-height: 86vh; border-radius: 18px 18px 0 0;
+      }
+      .dcw-launcher { right: 16px; bottom: 16px; }
+      .dcw-teaser { right: 16px; bottom: 84px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dcw-panel, .dcw-launcher, .dcw-icon, .dcw-teaser, .dcw-dot, .dcw-typing span { transition: none !important; animation: none !important; }
+    }
+  </style>
+
+  <script>
+  (function () {
+    if (window.__dcwInitialized) return; // guard against double-embedding
+    window.__dcwInitialized = true;
+
+    /* =================================================================
+       CONFIG — this is the only section you need to edit per agent.
+       ================================================================= */
+    var DCW_CONFIG = {
+      apiUrl: '/api/chat',              // your Hono/Workers endpoint
+      agentName: 'Klára Nováková',
+      agentInitials: 'KN',
+      agentAvatarUrl: '',                // optional image URL, overrides initials
+      greeting: 'Hi! I\'m Klára\'s assistant — ask me about any listing, pricing, or book a viewing.',
+      teaserText: 'Looking for something specific? Ask me anything 👋',
+      teaserDelayMs: 4000,
+      demoMode: true                     // set false once apiUrl is live
+    };
+
+    /* =================================================================
+       SERVER CONTRACT
+       Request:  POST DCW_CONFIG.apiUrl
+                 { message: string, sessionId: string }
+       Response: 200 { reply: string }
+       Any network error or non-2xx response falls back to a friendly
+       in-chat error message — nothing throws to the console-visible UI.
+       ================================================================= */
+
+    var root = document.getElementById('dcw-root');
+    var launcher = document.getElementById('dcw-launcher');
+    var panel = document.getElementById('dcw-panel');
+    var minimizeBtn = document.getElementById('dcw-minimize');
+    var messagesEl = document.getElementById('dcw-messages');
+    var input = document.getElementById('dcw-input');
+    var sendBtn = document.getElementById('dcw-send');
+    var teaser = document.getElementById('dcw-teaser');
+    var teaserText = document.getElementById('dcw-teaser-text');
+    var teaserClose = document.getElementById('dcw-teaser-close');
+    var avatarEl = document.getElementById('dcw-avatar');
+    var nameEl = document.getElementById('dcw-agent-name');
+
+    nameEl.textContent = DCW_CONFIG.agentName;
+    if (DCW_CONFIG.agentAvatarUrl) {
+      avatarEl.style.backgroundImage = 'url(' + DCW_CONFIG.agentAvatarUrl + ')';
+      avatarEl.style.backgroundSize = 'cover';
+      avatarEl.textContent = '';
+    } else {
+      avatarEl.textContent = DCW_CONFIG.agentInitials;
+    }
+    teaserText.textContent = DCW_CONFIG.teaserText;
+
+    /* ---- session + history (kept per-tab via sessionStorage) ------- */
+    function getSessionId() {
+      var key = 'dcw_session_id';
+      var id = sessionStorage.getItem(key);
+      if (!id) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+        sessionStorage.setItem(key, id);
+      }
+      return id;
+    }
+    var sessionId = getSessionId();
+
+    function loadHistory() {
+      try { return JSON.parse(sessionStorage.getItem('dcw_messages') || '[]'); }
+      catch (e) { return []; }
+    }
+    function saveHistory(list) {
+      sessionStorage.setItem('dcw_messages', JSON.stringify(list));
+    }
+    var history = loadHistory();
+
+    /* ---- rendering -------------------------------------------------- */
+    function renderMessage(role, text) {
+      var bubble = document.createElement('div');
+      bubble.className = 'dcw-msg ' + (role === 'user' ? 'dcw-msg-user' : 'dcw-msg-bot');
+      bubble.textContent = text; // textContent (never innerHTML) avoids any HTML/script injection
+      messagesEl.appendChild(bubble);
+      scrollToBottom();
+    }
+    function scrollToBottom() {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+    function addMessage(role, text) {
+      history.push({ role: role, text: text });
+      saveHistory(history);
+      renderMessage(role, text);
+    }
+
+    var typingEl = null;
+    function showTyping() {
+      typingEl = document.createElement('div');
+      typingEl.className = 'dcw-typing';
+      typingEl.innerHTML = '<span></span><span></span><span></span>';
+      messagesEl.appendChild(typingEl);
+      scrollToBottom();
+    }
+    function hideTyping() {
+      if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+      typingEl = null;
+    }
+
+    if (history.length) {
+      history.forEach(function (m) { renderMessage(m.role, m.text); });
+    } else {
+      addMessage('bot', DCW_CONFIG.greeting);
+    }
+
+    /* ---- demo responder (used only while demoMode is true) --------- */
+    function fakeReply(userText) {
+      var t = userText.toLowerCase();
+      if (t.indexOf('price') > -1 || t.indexOf('cost') > -1 || t.indexOf('cena') > -1) {
+        return 'Prices for current listings range from 5.4M to 11.2M Kč depending on size and neighborhood. Is there a specific listing you had in mind?';
+      }
+      if (t.indexOf('view') > -1 || t.indexOf('visit') > -1 || t.indexOf('prohl') > -1) {
+        return 'I can help set up a viewing. What day and time work best for you this week?';
+      }
+      return 'Thanks for reaching out — I\'ll connect you with Klára\'s team directly. Could you share a bit more about what you\'re looking for?';
+    }
+
+    /* ---- server call -------------------------------------------------- */
+    function sendToServer(userText) {
+      if (DCW_CONFIG.demoMode) {
+        return new Promise(function (resolve) {
+          setTimeout(function () { resolve(fakeReply(userText)); }, 700 + Math.random() * 500);
+        });
+      }
+      return fetch(DCW_CONFIG.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: userText, sessionId: sessionId })
+      }).then(function (res) {
+        if (!res.ok) throw new Error('Server responded with ' + res.status);
+        return res.json();
+      }).then(function (data) {
+        return (data && data.reply) ? data.reply : 'Sorry, I didn\'t catch that — could you try rephrasing?';
+      });
+    }
+
+    function handleSend() {
+      var text = input.value.trim();
+      if (!text) return;
+      addMessage('user', text);
+      input.value = '';
+      autosize();
+      updateSendState();
+      showTyping();
+      sendToServer(text).then(function (reply) {
+        hideTyping();
+        addMessage('bot', reply);
+      }).catch(function () {
+        hideTyping();
+        addMessage('bot', 'Sorry, I\'m having trouble connecting right now. Please try again in a moment.');
+      });
+    }
+
+    /* ---- input behaviour ------------------------------------------ */
+    function autosize() {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 96) + 'px';
+    }
+    function updateSendState() {
+      sendBtn.disabled = input.value.trim().length === 0;
+    }
+    input.addEventListener('input', function () { autosize(); updateSendState(); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+    sendBtn.addEventListener('click', handleSend);
+
+    /* ---- open / close ----------------------------------------------- */
+    var isOpen = false;
+    function setOpen(open) {
+      isOpen = open;
+      panel.classList.toggle('dcw-open', open);
+      panel.setAttribute('aria-hidden', String(!open));
+      launcher.setAttribute('aria-expanded', String(open));
+      hideTeaser();
+      if (open) {
+        setTimeout(function () { input.focus(); }, 200);
+      }
+    }
+    launcher.addEventListener('click', function () { setOpen(!isOpen); });
+    minimizeBtn.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isOpen) { setOpen(false); launcher.focus(); }
+    });
+
+    /* ---- proactive teaser -------------------------------------------- */
+    function hideTeaser() {
+      teaser.hidden = true;
+    }
+    if (!sessionStorage.getItem('dcw_teaser_seen') && !history.some(function(m){return m.role==='user';})) {
+      setTimeout(function () {
+        if (!isOpen) {
+          teaser.hidden = false;
+          sessionStorage.setItem('dcw_teaser_seen', '1');
+        }
+      }, DCW_CONFIG.teaserDelayMs);
+    }
+    teaser.addEventListener('click', function (e) {
+      if (e.target === teaserClose || teaserClose.contains(e.target)) return;
+      setOpen(true);
+    });
+    teaserClose.addEventListener('click', function (e) { e.stopPropagation(); hideTeaser(); });
+
+    updateSendState();
+  })();
+  </script>
+
+  <!-- ============================================================
+       END DOMIA CHAT WIDGET
+       ============================================================ -->
+
+</body>
+</html>
