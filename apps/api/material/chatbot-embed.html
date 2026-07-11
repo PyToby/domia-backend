@@ -40,7 +40,7 @@
         <div class="dcw-header-text">
           <p class="dcw-agent-name" id="dcw-agent-name">Klára Nováková</p>
           <!--<p class="dcw-status"><span class="dcw-dot"></span>Usually replies in a few minutes</p>-->
-          <p class="dwc-warning">This chat uses AI to respond</p>
+          <p class="dwc-warning">K odpovědím je použita AI.</p>
         </div>
         <button id="dcw-minimize" class="dcw-minimize" aria-label="Minimize chat">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -259,19 +259,19 @@
 
   <script>
   (function () {
-    if (window.__dcwInitialized) return; // guard against double-embedding
+    if (window.__dcwInitialized) return;
     window.__dcwInitialized = true;
 
     /* =================================================================
        CONFIG — this is the only section you need to edit per agent.
        ================================================================= */
     var DCW_CONFIG = {
-      apiUrl: '/api/chat',              // your Hono/Workers endpoint
-      agentName: 'Klára Nováková',
-      agentInitials: 'KN',
+      apiUrl: 'http://127.0.0.1:8787/api/chat',              // your Hono/Workers endpoint
+      agentName: 'Petr Nový',
+      agentInitials: 'PN',
       agentAvatarUrl: '',                // optional image URL, overrides initials
-      greeting: 'Hi! I\'m Klára\'s assistant — ask me about any listing, pricing, or book a viewing.',
-      teaserText: 'Looking for something specific? Ask me anything 👋',
+      greeting: 'Ahoj! Zeptejte se mě na cokoliv ohledně nemovitostí, o kterou máte zájem.',
+      teaserText: 'Hledáte něco konkrétního? Zeptejte se mě na cokoliv 👋',
       teaserDelayMs: 4000,
       demoMode: true                     // set false once apiUrl is live
     };
@@ -369,12 +369,9 @@
     function fakeReply(userText) {
       var t = userText.toLowerCase();
       if (t.indexOf('price') > -1 || t.indexOf('cost') > -1 || t.indexOf('cena') > -1) {
-        return 'Prices for current listings range from 5.4M to 11.2M Kč depending on size and neighborhood. Is there a specific listing you had in mind?';
+        return 'Ceny aktuálních nemovitostí jsou od 5.4M to 11.2M Kč. Záleží na rozloze a okolí. Máte něco specifického na mysli?';
       }
-      if (t.indexOf('view') > -1 || t.indexOf('visit') > -1 || t.indexOf('prohl') > -1) {
-        return 'I can help set up a viewing. What day and time work best for you this week?';
-      }
-      return 'Thanks for reaching out — I\'ll connect you with Klára\'s team directly. Could you share a bit more about what you\'re looking for?';
+      return 'Díky, že jste se ozvali. Propojím vás přímo s týmem. Mohli byste mi napsat trochu víc o tom, co hledáte?';
     }
 
     /* ---- server call -------------------------------------------------- */
