@@ -1,5 +1,4 @@
 import { Hono } from 'hono'
-import { GoogleGenAI } from '@google/genai'
 import { cors } from 'hono/cors'
 
 export type Bindings = {
