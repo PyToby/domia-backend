@@ -1,0 +1,1 @@
+The folder holding information about real estate (data for the chatbot).
