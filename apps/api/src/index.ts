@@ -9,13 +9,15 @@ export type Bindings = {
 
 const app = new Hono<{ Bindings: Bindings }>()
 
+app.use('/*', cors({
+  origin: ['http://localhost:4321', 'https://domia.pages.dev', 'http://127.0.0.1:5500'],
+  credentials: true,
+  allowMethods: ['POST', 'OPTIONS'],
+  allowHeaders: ['Content-Type'],
+}))
+
 import api from './routes/api'
 app.route('/api', api)
-
-app.use('/*', cors({
-  origin: ['http://localhost:4321', 'https://domia.pages.dev'],
-  credentials: true,
-}))
 
 app.get('/', (c) => {
 	return c.json({ status: "domia app live" })
