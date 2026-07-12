@@ -266,14 +266,14 @@
        CONFIG — this is the only section you need to edit per agent.
        ================================================================= */
     var DCW_CONFIG = {
-      apiUrl: 'http://127.0.0.1:8787/api/chat',              // your Hono/Workers endpoint
+      apiUrl: 'http://127.0.0.1:8787/api',              // your Hono/Workers endpoint
       agentName: 'Petr Nový',
       agentInitials: 'PN',
       agentAvatarUrl: '',                // optional image URL, overrides initials
       greeting: 'Ahoj! Zeptejte se mě na cokoliv ohledně nemovitostí, o kterou máte zájem.',
       teaserText: 'Hledáte něco konkrétního? Zeptejte se mě na cokoliv 👋',
       teaserDelayMs: 4000,
-      demoMode: true                     // set false once apiUrl is live
+      demoMode: false                     // set false once apiUrl is live
     };
 
     /* =================================================================
